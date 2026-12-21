@@ -23,21 +23,17 @@ type SampleCallback = (side: BootSide, sample: ImuSample) => void;
 type StatusCallback = (side: BootSide, connected: boolean, deviceName?: string) => void;
 
 class DualBleManager {
-  private manager: BleManager;
+  private manager: BleManager | null = null;
   private devices: Record<BootSide, Device | null> = { left: null, right: null };
   private subscriptions: Record<BootSide, Subscription | null> = { left: null, right: null };
   private onSampleCb: SampleCallback | null = null;
   private onStatusCb: StatusCallback | null = null;
 
-  constructor() {
-    this.manager = new BleManager({
-      restoreStateIdentifier: 'carveiq-dual-ble-central',
-      restoreStateFunction: (restoredState) => {
-        if (restoredState?.connectedPeripherals?.length) {
-          console.log('[CarveIQ BLE] Restored peripherals:', restoredState.connectedPeripherals.length);
-        }
-      },
-    });
+  private getManager(): BleManager {
+    if (!this.manager) {
+      this.manager = new BleManager();
+    }
+    return this.manager;
   }
 
   public setCallbacks(onSample: SampleCallback, onStatus: StatusCallback) {
@@ -47,8 +43,7 @@ class DualBleManager {
 
   public startScan(onFound: (sensor: DiscoveredSensor) => void, onError?: (err: string) => void) {
     const seen = new Set<string>();
-    // Service-UUID explizit angeben, damit auch iOS-Background-Scans zuverlässig greifen
-    this.manager.startDeviceScan(
+    this.getManager().startDeviceScan(
       [WITMOTION_SERVICE_UUID],
       { allowDuplicates: false },
       (error, device) => {
@@ -67,13 +62,13 @@ class DualBleManager {
   }
 
   public stopScan() {
-    this.manager.stopDeviceScan();
+    this.manager?.stopDeviceScan();
   }
 
   public async connectSensor(side: BootSide, deviceId: string, enable50Hz = true): Promise<void> {
     await this.disconnectSensor(side);
 
-    const device = await this.manager.connectToDevice(deviceId, { autoConnect: false });
+    const device = await this.getManager().connectToDevice(deviceId, { autoConnect: false });
     await device.discoverAllServicesAndCharacteristics();
     this.devices[side] = device;
 
@@ -84,12 +79,10 @@ class DualBleManager {
       this.onStatusCb?.(side, false);
     });
 
-    // Optional direkt auf 50 Hz hochschalten
     if (enable50Hz) {
       await this.configure50Hz(device);
     }
 
-    // Live-Stream abonnieren (FFE4 Notify)
     this.subscriptions[side] = device.monitorCharacteristicForService(
       WITMOTION_SERVICE_UUID,
       WITMOTION_NOTIFY_UUID,
@@ -136,7 +129,7 @@ class DualBleManager {
     const dev = this.devices[side];
     if (dev) {
       try {
-        await this.manager.cancelDeviceConnection(dev.id);
+        await this.manager?.cancelDeviceConnection(dev.id);
       } catch {}
       this.devices[side] = null;
       this.onStatusCb?.(side, false);

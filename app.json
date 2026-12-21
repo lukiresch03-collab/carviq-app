@@ -1,29 +1,36 @@
 {
   "expo": {
-    "name": "carveiq-app",
+    "name": "CarveIQ",
     "slug": "carveiq-app",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/icon.png",
-    "userInterfaceStyle": "light",
+    "userInterfaceStyle": "dark",
     "ios": {
-      "supportsTablet": true
-    },
-    "android": {
-      "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
-        "foregroundImage": "./assets/android-icon-foreground.png",
-        "backgroundImage": "./assets/android-icon-background.png",
-        "monochromeImage": "./assets/android-icon-monochrome.png"
-      },
-      "predictiveBackGestureEnabled": false
-    },
-    "web": {
-      "favicon": "./assets/favicon.png"
+      "bundleIdentifier": "at.carveiq.skitelemetry",
+      "supportsTablet": false,
+      "infoPlist": {
+        "UIBackgroundModes": ["bluetooth-central", "audio", "location"],
+        "NSBluetoothAlwaysUsageDescription": "CarveIQ verbindet sich über Bluetooth mit beiden WitMotion Skischuh-Sensoren für Live-Telemetrie.",
+        "NSLocationWhenInUseUsageDescription": "CarveIQ misst Geschwindigkeit, Höhenmeter und Kurvenradius deiner Abfahrten.",
+        "NSLocationAlwaysAndWhenInUseUsageDescription": "CarveIQ zeichnet GPS-Geschwindigkeit und Strecke auch bei gesperrtem Display in der Jackentasche auf."
+      }
     },
     "plugins": [
-      "react-native-ble-plx",
-      "expo-sharing"
+      [
+        "react-native-ble-plx",
+        {
+          "isBackgroundEnabled": true,
+          "modes": ["central"],
+          "bluetoothAlwaysPermission": "CarveIQ verbindet sich über Bluetooth mit beiden WitMotion Skischuh-Sensoren für Live-Telemetrie."
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "isIosBackgroundLocationEnabled": true,
+          "locationAlwaysAndWhenInUsePermission": "CarveIQ zeichnet GPS-Geschwindigkeit und Strecke auch bei gesperrtem Display auf."
+        }
+      ]
     ]
   }
 }
