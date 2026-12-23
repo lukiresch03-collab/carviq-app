@@ -8,7 +8,7 @@ on:
 
 jobs:
   build-ios:
-    runs-on: macos-26
+    runs-on: macos-15
     env:
       CI: true
       LANG: en_US.UTF-8
@@ -48,6 +48,26 @@ jobs:
 
       - name: NPM-Pakete installieren
         run: npm install
+
+      - name: ExpoModulesJSI für Xcode 26.3 kompatibel machen
+        run: |
+          node -e '
+            const fs = require("fs");
+            const paths = [
+              "node_modules/expo/node_modules/expo-modules-jsi/apple/Package.swift",
+              "node_modules/expo-modules-jsi/apple/Package.swift"
+            ];
+            for (const p of paths) {
+              if (!fs.existsSync(p)) continue;
+              let s = fs.readFileSync(p, "utf8");
+              s = s.replace(/\.v6\b/g, ".v5");
+              if (!s.includes("swiftLanguageModes")) {
+                s += "\npackage.swiftLanguageModes = [.v5]\n";
+              }
+              fs.writeFileSync(p, s);
+              console.log("Gepatcht:", p);
+            }
+          '
 
       - name: iOS-Projekt mit Expo generieren (Prebuild + Pods)
         run: npx expo prebuild --platform ios --clean
